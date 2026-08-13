@@ -42,9 +42,26 @@ DeepSeek Harness already ships a capable browser UI. On Windows, however, using 
 
 ## Interface
 
-<img src="assets/web-ui-preview.png" alt="DeepSeek Harness Web UI shown inside the desktop client" width="100%" />
+<img src="assets/product-showcase-v2.png" alt="DSH-Web Desktop product showcase" width="100%" />
 
-<sub>Web UI preview captured from DeepSeek Harness v0.1.0-rc.6 with the sidebar collapsed. The exact UI may change as the upstream developer preview evolves.</sub>
+<sub>Presentation artwork built from authentic Windows captures. Private session titles in the secondary panel were replaced with neutral placeholders.</sub>
+
+### Authentic Windows capture
+
+<img src="assets/windows-compact.png" alt="DSH-Web Desktop running on Windows with the sidebar collapsed" width="100%" />
+
+<table>
+  <tr>
+    <td width="62%"><img src="assets/tray-notification.png" alt="DSH-Web system tray notification" /></td>
+    <td width="38%" align="center"><img src="assets/desktop-icon.png" alt="DSH-Web desktop icon" width="124" /></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Tray resident / 托盘驻留</strong></td>
+    <td align="center"><strong>Desktop icon / 桌面图标</strong></td>
+  </tr>
+</table>
+
+<sub>Captured from the supplied v1.3.1 Windows build. The exact embedded Web UI may change as the upstream developer preview evolves.</sub>
 
 <details>
 <summary><strong>Startup experience</strong></summary>
@@ -202,4 +219,3 @@ If the configured port is already listening, DSH-Web assumes a compatible local 
   <p>If this wrapper saves you a terminal window, please consider giving the repository a ⭐.</p>
   <p>如果这个客户端让你的 DeepSeek Harness 更顺手，欢迎点一个 ⭐ 支持持续更新。</p>
 </div>
-

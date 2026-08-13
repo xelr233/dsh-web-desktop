@@ -27,9 +27,26 @@
 
 ## 界面展示
 
-<img src="assets/web-ui-preview.png" alt="客户端中的 DeepSeek Harness Web UI" width="100%" />
+<img src="assets/product-showcase-v2.png" alt="DSH-Web Desktop 产品展示图" width="100%" />
 
-<sub>截图采集自 DeepSeek Harness v0.1.0-rc.6，已折叠侧栏。上游仍在快速迭代，实际界面可能变化。</sub>
+<sub>展示图由真实 Windows 截图制作；次要窗口中的私人会话标题已替换为中性占位条。</sub>
+
+### Windows 实机截图
+
+<img src="assets/windows-compact.png" alt="Windows 上运行的 DSH-Web Desktop 折叠侧栏界面" width="100%" />
+
+<table>
+  <tr>
+    <td width="62%"><img src="assets/tray-notification.png" alt="DSH-Web 系统托盘通知" /></td>
+    <td width="38%" align="center"><img src="assets/desktop-icon.png" alt="DSH-Web 桌面图标" width="124" /></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>托盘驻留</strong></td>
+    <td align="center"><strong>桌面图标</strong></td>
+  </tr>
+</table>
+
+<sub>以上素材来自用户提供的 v1.3.1 Windows 实机截图。上游仍在快速迭代，内嵌 Web UI 可能变化。</sub>
 
 <details>
 <summary><strong>启动体验</strong></summary>
@@ -170,4 +187,3 @@ dotnet publish DSHWebApp.csproj -c Release -o ./out
 <div align="center">
   <p><strong>如果这个客户端让你的 DeepSeek Harness 更顺手，欢迎点一个 ⭐ 支持持续更新。</strong></p>
 </div>
-
