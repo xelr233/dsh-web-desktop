@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="720" viewBox="0 0 1600 720" role="img" aria-labelledby="title desc">
+  <title id="title">DSH-Web Desktop</title>
+  <desc id="desc">DeepSeek Harness desktop experience for Windows</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070a12"/>
+      <stop offset="0.52" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#101827"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#2563eb" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000" flood-opacity=".48"/>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="720" rx="36" fill="url(#bg)"/>
+  <circle cx="1260" cy="142" r="400" fill="url(#glow)"/>
+  <circle cx="1440" cy="590" r="180" fill="#7c3aed" opacity=".12" filter="url(#soft)"/>
+  <path d="M0 610 C320 520 510 760 840 615 C1150 475 1340 605 1600 530 L1600 720 L0 720Z" fill="#2563eb" opacity=".08"/>
+
+  <g transform="translate(110 104)">
+    <rect x="0" y="0" width="86" height="86" rx="24" fill="#111827" stroke="#60a5fa" stroke-width="2"/>
+    <text x="43" y="59" text-anchor="middle" font-size="48" font-family="Segoe UI Emoji, Apple Color Emoji">🐳</text>
+    <text x="0" y="150" fill="#f8fafc" font-size="76" font-weight="760" font-family="Inter, Segoe UI, Arial, sans-serif">DSH-Web Desktop</text>
+    <text x="0" y="205" fill="#93c5fd" font-size="29" font-weight="650" font-family="Inter, Segoe UI, Arial, sans-serif">DeepSeek Harness, now one double-click away.</text>
+    <text x="0" y="250" fill="#cbd5e1" font-size="27" font-family="Microsoft YaHei UI, PingFang SC, sans-serif">双击即用 · 原生窗口 · 托盘驻留 · 干净退出</text>
+
+    <g transform="translate(0 314)" font-family="Inter, Segoe UI, Microsoft YaHei UI, sans-serif" font-size="20" font-weight="650">
+      <rect width="180" height="52" rx="26" fill="#2563eb"/><text x="90" y="34" text-anchor="middle" fill="white">Windows x64</text>
+      <rect x="198" width="190" height="52" rx="26" fill="#172554" stroke="#3b82f6"/><text x="293" y="34" text-anchor="middle" fill="#bfdbfe">Single-file EXE</text>
+      <rect x="406" width="150" height="52" rx="26" fill="#132e27" stroke="#22c55e"/><text x="481" y="34" text-anchor="middle" fill="#bbf7d0">Open source</text>
+    </g>
+  </g>
+
+  <g transform="translate(900 112) rotate(1 285 235)" filter="url(#shadow)">
+    <rect width="590" height="470" rx="22" fill="#111317" stroke="#334155" stroke-width="2"/>
+    <rect width="590" height="52" rx="22" fill="#191c22"/>
+    <rect y="36" width="590" height="16" fill="#191c22"/>
+    <circle cx="26" cy="26" r="7" fill="#ef4444"/><circle cx="49" cy="26" r="7" fill="#f59e0b"/><circle cx="72" cy="26" r="7" fill="#22c55e"/>
+    <text x="295" y="33" text-anchor="middle" fill="#cbd5e1" font-size="17" font-family="Segoe UI, Arial">DeepSeek Harness</text>
+    <rect x="0" y="52" width="62" height="418" fill="#15181e"/>
+    <circle cx="31" cy="88" r="18" fill="#0f172a" stroke="#60a5fa"/>
+    <text x="31" y="95" text-anchor="middle" font-size="20" font-family="Segoe UI Emoji">🐳</text>
+    <text x="327" y="197" text-anchor="middle" fill="#f1f5f9" font-size="31" font-weight="700" font-family="Microsoft YaHei UI, PingFang SC, sans-serif">探索未至之境</text>
+    <rect x="168" y="238" width="334" height="118" rx="18" fill="#292c32" stroke="#3b3f47"/>
+    <text x="190" y="270" fill="#7d8590" font-size="16" font-family="Microsoft YaHei UI, sans-serif">描述你想要构建的内容</text>
+    <circle cx="196" cy="329" r="16" fill="#3a3e46"/><text x="196" y="335" text-anchor="middle" fill="#e2e8f0" font-size="22">+</text>
+    <text x="433" y="334" fill="#cbd5e1" font-size="15" font-family="Segoe UI, Arial">DeepSeek-V4-Flash</text>
+    <circle cx="478" cy="329" r="18" fill="#304a7c"/>
+  </g>
+
+  <text x="110" y="666" fill="#64748b" font-size="18" font-family="Inter, Segoe UI, Arial">Community wrapper · WebView2 · .NET 9 · MIT</text>
+</svg>
+

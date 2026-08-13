@@ -1,0 +1,205 @@
+<div align="center">
+  <img src="assets/hero.svg" alt="DSH-Web Desktop hero" width="100%" />
+
+  <p><strong>One double-click from DeepSeek Harness source to a native Windows workspace.</strong></p>
+  <p><strong>双击即用：把 DeepSeek Harness Web UI 装进原生 Windows 窗口。</strong></p>
+
+  <p>
+    <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/ding7015869-alt/dsh-web-desktop/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/ding7015869-alt/dsh-web-desktop?style=flat-square&color=2563eb"></a>
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square"></a>
+    <img alt="Platform" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows11">
+    <img alt="Architecture" src="https://img.shields.io/badge/arch-x64-64748b?style=flat-square">
+    <a href="https://github.com/ding7015869-alt/dsh-web-desktop/actions"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/ding7015869-alt/dsh-web-desktop/build.yml?branch=main&style=flat-square&label=build"></a>
+  </p>
+
+  <p>
+    <a href="https://github.com/ding7015869-alt/dsh-web-desktop/releases/latest/download/DSH-Web.exe"><strong>Download DSH-Web.exe</strong></a>
+    ·
+    <a href="#quick-start"><strong>Quick Start</strong></a>
+    ·
+    <a href="#中文速览"><strong>中文速览</strong></a>
+  </p>
+</div>
+
+> [!IMPORTANT]
+> DSH-Web Desktop is an independent community wrapper, not an official DeepSeek product. DeepSeek Harness is currently a developer preview and may introduce breaking changes.
+
+## Why DSH-Web Desktop?
+
+DeepSeek Harness already ships a capable browser UI. On Windows, however, using a source checkout normally means opening a terminal, starting `dsh web`, keeping that console alive, and managing the background process yourself. DSH-Web Desktop turns that routine into a native desktop experience:
+
+- **Double-click launch** — starts the local gateway silently and opens the UI in one window.
+- **First-run guide** — can clone DeepSeek Harness, install dependencies, or find an existing checkout.
+- **Native WebView2 shell** — keeps the complete Web UI, links, downloads, settings, and plugins.
+- **Tray resident** — closing or minimizing hides the app while the local service continues running.
+- **Clean shutdown** — a Windows Job Object terminates the child service when the app exits.
+- **Port-aware** — reuses an existing service on the selected port instead of spawning a duplicate.
+- **Local by design** — the wrapper itself has no telemetry or data-upload code.
+
+## Interface
+
+<img src="assets/web-ui-preview.png" alt="DeepSeek Harness Web UI shown inside the desktop client" width="100%" />
+
+<sub>Web UI preview captured from DeepSeek Harness v0.1.0-rc.6 with the sidebar collapsed. The exact UI may change as the upstream developer preview evolves.</sub>
+
+<details>
+<summary><strong>Startup experience</strong></summary>
+
+<br />
+<img src="assets/startup-preview.svg" alt="DSH-Web Desktop startup screen" width="100%" />
+
+The animated whale and progress text are rendered while the local gateway starts. First launch may take 20–60 seconds depending on the machine and dependency state.
+</details>
+
+## Quick Start
+
+### Requirements
+
+| Requirement | Details |
+|---|---|
+| OS | Windows 10/11 x64 |
+| WebView2 | Included with Windows 11; available from Microsoft for Windows 10 |
+| Node.js | 18+ on `PATH`, or set `nodeExe` in the config |
+| DeepSeek Harness | Source checkout containing `apps/cli/src/bin.ts` |
+
+### Fastest path
+
+1. Download [`DSH-Web.exe`](https://github.com/ding7015869-alt/dsh-web-desktop/releases/latest/download/DSH-Web.exe).
+2. Place it in the root of a DeepSeek Harness source checkout.
+3. Double-click it.
+
+If no valid checkout is found, the first-run guide offers three paths:
+
+1. **Yes — install automatically:** checks Git and Node.js, asks for an install folder, clones upstream, and installs dependencies.
+2. **No — I already installed it:** scans fixed drives for compatible source checkouts and lets you choose one.
+3. **Cancel:** exits without changing anything.
+
+### Install DeepSeek Harness manually
+
+Follow the current upstream source instructions:
+
+```powershell
+git clone https://github.com/deepseek-ai/deepseek-harness.git
+cd deepseek-harness
+pnpm install
+pnpm run build
+```
+
+Then copy `DSH-Web.exe` into that folder and launch it. See the [official DeepSeek Harness repository](https://github.com/deepseek-ai/deepseek-harness) for the latest compatibility notes.
+
+## Configuration
+
+Copy `dsh-web.config.json.example` to `dsh-web.config.json` beside the EXE:
+
+```json
+{
+  "port": 3080,
+  "workDir": "D:\\DeepSeek-Harness",
+  "nodeExe": "C:\\Program Files\\nodejs\\node.exe"
+}
+```
+
+| Field | Purpose | Default |
+|---|---|---|
+| `port` | Local Web UI port; `--port` takes precedence | `3080` |
+| `workDir` | DeepSeek Harness source root | EXE directory |
+| `nodeExe` | Absolute path to `node.exe` | First `node.exe` on `PATH` |
+
+Command-line example:
+
+```powershell
+./DSH-Web.exe --port 3090
+```
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A["Double-click DSH-Web.exe"] --> B{"Port already active?"}
+    B -- Yes --> E["Connect to existing local UI"]
+    B -- No --> C["Start dsh web silently"]
+    C --> D["Wait for 127.0.0.1:port"]
+    D --> E
+    E --> F["Render in WebView2"]
+    F --> G["Tray resident / browser fallback"]
+    G --> H["Clean child-process shutdown"]
+```
+
+The wrapper launches Node with the DeepSeek Harness TypeScript entrypoint, listens only on the configured local port, and renders `http://127.0.0.1:<port>` inside Microsoft WebView2.
+
+## Build from Source
+
+Install [.NET SDK 9.0](https://dotnet.microsoft.com/download/dotnet/9.0), then:
+
+```powershell
+cd src
+dotnet restore
+dotnet publish DSHWebApp.csproj -c Release -o ./out
+```
+
+The project publishes a self-contained Windows x64 single-file executable. GitHub Actions also builds the project on every push and pull request.
+
+## Privacy, Security & Verification
+
+- The wrapper contains no telemetry or analytics code.
+- All service traffic opened by the wrapper targets `127.0.0.1`.
+- Logs are written beside the executable as `dsh-web.out.log`, `dsh-web.err.log`, and `dsh-web.crash.log`.
+- The app may clone upstream source and install npm dependencies only after the user chooses automatic installation.
+- Verify release downloads against `SHA256SUMS.txt` attached to each release.
+- Review [SECURITY.md](SECURITY.md) before reporting a vulnerability.
+
+## 中文速览
+
+DSH-Web Desktop 是一个面向 Windows 10/11 x64 的 DeepSeek Harness 桌面壳：双击 EXE 后，它会在后台静默启动本地 `dsh web` 服务，并通过 WebView2 在原生窗口中显示完整界面。
+
+你会得到：
+
+- 无需手动开终端；
+- 首次运行自动安装或全盘查找已有 Harness；
+- 原生窗口、启动动画与系统托盘；
+- 端口复用、日志记录和干净退出；
+- 包装器本身无遥测、无数据上传代码。
+
+完整中文文档、安装步骤、配置说明和常见问题请阅读 [`README.zh-CN.md`](README.zh-CN.md)。
+
+## FAQ
+
+<details>
+<summary><strong>“DeepSeek Harness source entry was not found”</strong></summary>
+
+Place the EXE in the upstream repository root, use the first-run guide, or set `workDir` in `dsh-web.config.json`.
+</details>
+
+<details>
+<summary><strong>“Node.js was not found”</strong></summary>
+
+Install Node.js 18+ and add it to `PATH`, or set the absolute `nodeExe` path in the config.
+</details>
+
+<details>
+<summary><strong>Where did the window go after I minimized it?</strong></summary>
+
+It is in the Windows system tray. Double-click the whale icon to restore the window, or right-click it for **Show window**, **Open in browser**, and **Exit**.
+</details>
+
+<details>
+<summary><strong>Why is a used port not an error?</strong></summary>
+
+If the configured port is already listening, DSH-Web assumes a compatible local service is active and connects to it instead of launching another process.
+</details>
+
+## Credits & License
+
+- DeepSeek Harness is developed by [DeepSeek AI](https://github.com/deepseek-ai/deepseek-harness) and licensed separately under MIT.
+- `app.ico` originates from the DeepSeek Harness repository; copyright remains with its original authors.
+- This community wrapper is released under the [MIT License](LICENSE).
+
+<div align="center">
+  <p>If this wrapper saves you a terminal window, please consider giving the repository a ⭐.</p>
+  <p>如果这个客户端让你的 DeepSeek Harness 更顺手，欢迎点一个 ⭐ 支持持续更新。</p>
+</div>
+

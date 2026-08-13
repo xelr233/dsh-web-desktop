@@ -1,0 +1,7 @@
+bin/
+obj/
+publish/
+out/
+*.log
+DSH-Web.exe
+dsh-web.config.json
