@@ -117,8 +117,20 @@ public sealed class MainForm : Form
                 // 首次运行引导: 没有 Harness 时询问"安装 / 我已安装(全盘搜索) / 退出"
                 if (!HasValidHarness(_workDir))
                 {
-                    SetBootSub("正在准备 DeepSeek Harness…");
-                    bool resolved = await ResolveHarnessAsync();
+                    // 失败不退出: 循环重试, 用户明确取消才退出
+                    bool resolved = false;
+                    while (!resolved)
+                    {
+                        SetBootSub("正在准备 DeepSeek Harness…");
+                        bool? r = await ResolveHarnessAsync();   // true=成功, false=失败, null=用户取消
+                        if (r == true) { resolved = true; break; }
+                        if (r == null) break;
+                        var again = MessageBox.Show(this,
+                            "配置 DeepSeek Harness 未完成。\n\n是否重试?",
+                            "需要 DeepSeek Harness",
+                            MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        if (again != DialogResult.Yes) break;
+                    }
                     if (!resolved)
                     {
                         SetTrayStatus("未找到 DeepSeek Harness");
@@ -587,21 +599,21 @@ public sealed class MainForm : Form
     private static bool HasValidHarness(string dir) =>
         !string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "apps", "cli", "src", "bin.ts"));
 
-    /// <summary>询问用户如何处理缺失的 Harness; 返回 true 表示已解决(workDir 有效)</summary>
-    private async Task<bool> ResolveHarnessAsync()
+    /// <summary>询问用户如何处理缺失的 Harness; true=已解决, false=失败(可重试), null=用户取消</summary>
+    private async Task<bool?> ResolveHarnessAsync()
     {
         var choice = MessageBox.Show(this,
             "没有找到 DeepSeek Harness(缺少 apps\\cli\\src\\bin.ts)。\n\n" +
-            "· 选【是】→ 自动安装(Git + Node.js, 需要联网)\n" +
+            "· 选【是】→ 自动安装(自动下载, 无需 Git, 需要联网)\n" +
             "· 选【否】→ 我已安装, 自动全盘搜索已有目录\n" +
             "· 选【取消】→ 退出程序",
             "需要 DeepSeek Harness",
             MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
         return choice switch
         {
-            DialogResult.Yes => InstallHarness(),
+            DialogResult.Yes => await InstallHarnessAsync(),
             DialogResult.No => await SearchExistingHarnessAsync(),
-            _ => false,
+            _ => null,
         };
     }
 
@@ -762,24 +774,30 @@ public sealed class MainForm : Form
             : null;
     }
 
-    /// <summary>自动安装: git clone + pnpm install; 成功则写入配置</summary>
-    private bool InstallHarness()
+    private const string HarnessRepoZip =
+        "https://github.com/deepseek-ai/DeepSeek-Harness/archive/refs/heads/master.zip";
+    private const string HarnessRepoGit =
+        "https://github.com/deepseek-ai/DeepSeek-Harness.git";
+
+    /// <summary>自动安装: 下载官方 zip(无需 Git) + 解压 + 装依赖; 成功则写入配置</summary>
+    private async Task<bool> InstallHarnessAsync()
     {
-        if (!RunHidden("git", "--version"))
-        {
-            MessageBox.Show(this,
-                "未检测到 Git。\n请先安装 Git: https://git-scm.com/download/win\n安装后重新打开本程序。",
-                "需要 Git", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return false;
-        }
+        // 1. Node.js 检查(装依赖必需), 缺失时引导下载并允许重试
         if (!RunHidden("node", "--version"))
         {
-            MessageBox.Show(this,
-                "未检测到 Node.js。\n请先安装 Node.js: https://nodejs.org/\n安装后重新打开本程序。",
-                "需要 Node.js", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            var r = MessageBox.Show(this,
+                "未检测到 Node.js —— 安装 DeepSeek Harness 需要它。\n\n" +
+                "是否打开 Node.js 官网下载?(https://nodejs.org/)\n" +
+                "安装完成后回到本程序, 点【重试】即可继续。",
+                "需要 Node.js", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (r == DialogResult.Yes)
+            {
+                try { Process.Start(new ProcessStartInfo("https://nodejs.org/") { UseShellExecute = true }); } catch { /* ignore */ }
+            }
             return false;
         }
 
+        // 2. 选择安装位置
         using var fbd = new FolderBrowserDialog
         {
             Description = "选择安装位置(将在此创建 DeepSeek-Harness 文件夹)",
@@ -803,19 +821,67 @@ public sealed class MainForm : Form
             }
         }
 
-        SetTrayStatus("正在克隆 DeepSeek Harness…");
-        if (!RunVisible("git",
-                $"clone --depth 1 https://github.com/deepseek-ai/DeepSeek-Harness.git \"{target}\""))
+        // 3. 下载官方 zip(无需 Git), 带进度
+        var zipPath = Path.Combine(Path.GetTempPath(), "dsh-harness-download.zip");
+        SetBootSub("正在下载 DeepSeek Harness(约几十 MB)…");
+        bool downloaded = await DownloadFileAsync(HarnessRepoZip, zipPath,
+            (done, total) =>
+            {
+                if (total > 0) SetBootSub($"正在下载 DeepSeek Harness… {done * 100 / total}%");
+            });
+        if (!downloaded)
         {
+            // 回退方案: 有 Git 就用 git clone
+            if (RunHidden("git", "--version"))
+            {
+                SetBootSub("下载失败, 改用 Git 克隆…");
+                if (RunVisible("git", $"clone --depth 1 {HarnessRepoGit} \"{target}\""))
+                    return FinishInstall(target);
+            }
             MessageBox.Show(this,
-                "git clone 失败, 请检查网络后重试。",
-                "安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "下载失败(请检查网络连接)。\n\n" +
+                "也可以手动安装:\n" +
+                $"1. 用浏览器打开: {HarnessRepoZip}\n" +
+                "2. 解压后把文件夹改名为 DeepSeek-Harness\n" +
+                "3. 放好后选【我已安装】全盘搜索即可",
+                "下载失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
+
+        // 4. 解压到目标目录
+        SetBootSub("正在解压…");
+        try
+        {
+            var extractDir = Path.Combine(fbd.SelectedPath, ".dsh-extract-tmp");
+            if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
+            Directory.CreateDirectory(extractDir);
+            System.IO.Compression.ZipFile.ExtractToDirectory(zipPath, extractDir);
+            var root = Directory.EnumerateDirectories(extractDir).FirstOrDefault();
+            if (root == null) throw new InvalidOperationException("压缩包内容为空");
+            Directory.Move(root, target);
+            Directory.Delete(extractDir, true);
+        }
+        catch (Exception ex)
+        {
+            Log("err", "解压失败: " + ex);
+            MessageBox.Show(this, "解压失败:\n" + ex.Message, "安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+        finally
+        {
+            try { File.Delete(zipPath); } catch { /* ignore */ }
+        }
+
+        return FinishInstall(target);
+    }
+
+    /// <summary>装依赖并收尾(验证 node_modules + 写配置)</summary>
+    private bool FinishInstall(string target)
+    {
         if (!HasValidHarness(target))
         {
             MessageBox.Show(this,
-                "克隆完成但未找到 apps\\cli\\src\\bin.ts, 请检查。",
+                "文件已就位但未找到 apps\\cli\\src\\bin.ts, 请检查。",
                 "安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
@@ -827,18 +893,18 @@ public sealed class MainForm : Form
             RunVisible("corepack", "enable pnpm");
             if (!RunHidden("pnpm", "--version")) pm = "npm";
         }
-        SetTrayStatus("正在安装依赖(首次可能耗时较长)…");
+        SetBootSub($"正在安装依赖({pm} install), 首次可能耗时较长…");
         if (!RunVisible(pm, "install", target))
         {
             MessageBox.Show(this,
-                $"依赖安装失败({pm} install)。\n可手动在目录中运行:\ncd /d \"{target}\" && {pm} install",
+                $"依赖安装失败({pm} install)。\n可手动在目录中运行:\ncd /d \"{target}\" && {pm} install\n\n完成后选【我已安装】搜索即可。",
                 "安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
         if (!Directory.Exists(Path.Combine(target, "node_modules")))
         {
             MessageBox.Show(this,
-                "未生成 node_modules, 安装可能不完整。",
+                "未生成 node_modules, 安装可能不完整。\n可手动在目录中运行 pnpm install。",
                 "安装失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
@@ -849,6 +915,36 @@ public sealed class MainForm : Form
             $"DeepSeek Harness 安装完成:\n{target}\n\n正在启动服务…",
             "安装完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
         return true;
+    }
+
+    /// <summary>带进度的 HTTP 下载(自动跟随跳转)</summary>
+    private static async Task<bool> DownloadFileAsync(string url, string dest, Action<long, long>? progress)
+    {
+        try
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("DSH-Web-Desktop");
+            using var resp = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            if (!resp.IsSuccessStatusCode) return false;
+            long total = resp.Content.Headers.ContentLength ?? -1;
+            await using var src = await resp.Content.ReadAsStreamAsync();
+            await using var dst = File.Create(dest);
+            var buf = new byte[81920];
+            long done = 0;
+            int n;
+            while ((n = await src.ReadAsync(buf)) > 0)
+            {
+                await dst.WriteAsync(buf.AsMemory(0, n));
+                done += n;
+                if (total > 0) progress?.Invoke(done, total);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            try { File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "dsh-web.err.log"), $"[{DateTime.Now:HH:mm:ss}] 下载失败: {ex}{Environment.NewLine}"); } catch { /* ignore */ }
+            return false;
+        }
     }
 
     /// <summary>隐藏运行并检查成败(用于版本探测; 经 cmd 以兼容 .cmd 命令)</summary>

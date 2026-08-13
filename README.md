@@ -33,7 +33,8 @@
 DeepSeek Harness already ships a capable browser UI. On Windows, however, using a source checkout normally means opening a terminal, starting `dsh web`, keeping that console alive, and managing the background process yourself. DSH-Web Desktop turns that routine into a native desktop experience:
 
 - **Double-click launch** — starts the local gateway silently and opens the UI in one window.
-- **First-run guide** — can clone DeepSeek Harness, install dependencies, or find an existing checkout.
+- **No-Git first run** — downloads the official DeepSeek Harness ZIP with progress, extracts it, and installs dependencies automatically.
+- **Recovery built in** — falls back to Git when available, guides Node.js installation, and supports retrying without restarting the app.
 - **Native WebView2 shell** — keeps the complete Web UI, links, downloads, settings, and plugins.
 - **Tray resident** — closing or minimizing hides the app while the local service continues running.
 - **Clean shutdown** — a Windows Job Object terminates the child service when the app exits.
@@ -61,7 +62,7 @@ DeepSeek Harness already ships a capable browser UI. On Windows, however, using 
   </tr>
 </table>
 
-<sub>Captured from the supplied v1.3.1 Windows build. The exact embedded Web UI may change as the upstream developer preview evolves.</sub>
+<sub>Captured from the supplied v1.3.x Windows build. The exact embedded Web UI may change as the upstream developer preview evolves.</sub>
 
 <details>
 <summary><strong>Startup experience</strong></summary>
@@ -81,17 +82,21 @@ The animated whale and progress text are rendered while the local gateway starts
 | OS | Windows 10/11 x64 |
 | WebView2 | Included with Windows 11; available from Microsoft for Windows 10 |
 | Node.js | 18+ on `PATH`, or set `nodeExe` in the config |
-| DeepSeek Harness | Source checkout containing `apps/cli/src/bin.ts` |
+| DeepSeek Harness | Optional before launch; v1.3.2 can download and install the official source automatically |
 
 ### Fastest path
 
 1. Download [`DSH-Web.exe`](https://github.com/ding7015869-alt/dsh-web-desktop/releases/latest/download/DSH-Web.exe).
-2. Place it in the root of a DeepSeek Harness source checkout.
-3. Double-click it.
+2. Double-click it — an existing DeepSeek Harness installation is optional.
+3. If Harness is not installed, choose **Yes** and select a folder. The client downloads and installs it for you.
+
+<img src="assets/automatic-install.png" alt="DSH-Web Desktop automatically downloading DeepSeek Harness on first run" width="100%" />
+
+<sub>Authentic v1.3.2 first-run capture: DeepSeek Harness was not installed before launch; the client is downloading the official source archive automatically.</sub>
 
 If no valid checkout is found, the first-run guide offers three paths:
 
-1. **Yes — install automatically:** checks Git and Node.js, asks for an install folder, clones upstream, and installs dependencies.
+1. **Yes — install automatically:** checks Node.js, asks for an install folder, downloads the official upstream ZIP with visible progress, extracts it, and installs dependencies. Git is not required. If the download fails and Git is available, the app automatically falls back to a shallow clone.
 2. **No — I already installed it:** scans fixed drives for compatible source checkouts and lets you choose one.
 3. **Cancel:** exits without changing anything.
 
@@ -165,7 +170,7 @@ The project publishes a self-contained Windows x64 single-file executable. GitHu
 - The wrapper contains no telemetry or analytics code.
 - All service traffic opened by the wrapper targets `127.0.0.1`.
 - Logs are written beside the executable as `dsh-web.out.log`, `dsh-web.err.log`, and `dsh-web.crash.log`.
-- The app may clone upstream source and install npm dependencies only after the user chooses automatic installation.
+- The app downloads the official upstream source archive and installs npm dependencies only after the user chooses automatic installation. A Git clone is used only as a download fallback when Git is already available.
 - Verify release downloads against `SHA256SUMS.txt` attached to each release.
 - Review [SECURITY.md](SECURITY.md) before reporting a vulnerability.
 
@@ -176,7 +181,8 @@ DSH-Web Desktop 是一个面向 Windows 10/11 x64 的 DeepSeek Harness 桌面壳
 你会得到：
 
 - 无需手动开终端；
-- 首次运行自动安装或全盘查找已有 Harness；
+- 首次运行直接下载官方 Harness 压缩包，无需预装 Git；
+- 下载进度、自动解压、依赖安装、失败回退与重试一条龙；
 - 原生窗口、启动动画与系统托盘；
 - 端口复用、日志记录和干净退出；
 - 包装器本身无遥测、无数据上传代码。

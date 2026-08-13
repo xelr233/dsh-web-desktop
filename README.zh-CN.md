@@ -18,7 +18,8 @@
 在 Windows 上使用 DeepSeek Harness 源码版，通常需要打开终端、手动启动 `dsh web`、保持终端窗口常驻，并在退出时自行管理后台进程。DSH-Web Desktop 把这一套操作变成真正的桌面体验：
 
 - **双击启动**：静默拉起本地网关，并在一个窗口中直接打开界面。
-- **首次引导**：可自动克隆 DeepSeek Harness、安装依赖，或查找已有源码目录。
+- **无需 Git 的首次引导**：显示进度下载 DeepSeek Harness 官方 ZIP，自动解压并安装依赖。
+- **失败可恢复**：下载失败时可自动回退 Git；缺少 Node.js 会打开官网引导，安装后直接重试，无需重启程序。
 - **完整 Web UI**：使用 Edge WebView2，保留插件、设置、链接与下载能力。
 - **系统托盘**：最小化或关闭窗口后继续后台运行，双击鲸鱼图标即可恢复。
 - **干净退出**：使用 Windows Job Object 管理子进程，退出时不留残余服务。
@@ -46,7 +47,7 @@
   </tr>
 </table>
 
-<sub>以上素材来自用户提供的 v1.3.1 Windows 实机截图。上游仍在快速迭代，内嵌 Web UI 可能变化。</sub>
+<sub>以上素材来自用户提供的 v1.3.x Windows 实机截图。上游仍在快速迭代，内嵌 Web UI 可能变化。</sub>
 
 <details>
 <summary><strong>启动体验</strong></summary>
@@ -66,17 +67,21 @@
 | Windows | Windows 10/11 x64 |
 | WebView2 | Windows 11 自带；Windows 10 可从微软官网下载 |
 | Node.js | 18+，需加入 `PATH`，也可在配置中指定 `nodeExe` |
-| DeepSeek Harness | 源码目录中需包含 `apps/cli/src/bin.ts` |
+| DeepSeek Harness | 启动前可以完全没有；v1.3.2 会自动下载并安装官方源码 |
 
 ### 最快使用方式
 
 1. 下载 [`DSH-Web.exe`](https://github.com/ding7015869-alt/dsh-web-desktop/releases/latest/download/DSH-Web.exe)。
-2. 把它复制到 DeepSeek Harness 源码仓库根目录。
-3. 双击运行。
+2. 直接双击运行——电脑里可以完全没有 DeepSeek Harness。
+3. 检测到未安装时，选择【是】并选一个目录，客户端会自动下载并安装。
+
+<img src="assets/automatic-install.png" alt="DSH-Web Desktop 首次运行自动下载 DeepSeek Harness" width="100%" />
+
+<sub>v1.3.2 真实首次运行截图：启动前电脑里没有 DeepSeek Harness，客户端正在自动下载官方源码包。</sub>
 
 如果没有检测到有效源码目录，首次引导会提供三种选择：
 
-1. **【是】自动安装**：检查 Git 和 Node.js，选择安装位置，自动克隆并安装依赖。
+1. **【是】自动安装**：检查 Node.js，选择安装位置，显示进度下载官方 ZIP，自动解压并安装依赖；不要求预装 Git。若下载失败且电脑已有 Git，会自动回退到浅克隆。
 2. **【否】我已安装**：扫描固定磁盘，列出兼容的源码目录供你选择。
 3. **【取消】**：不做修改，直接退出。
 
@@ -148,7 +153,7 @@ dotnet publish DSHWebApp.csproj -c Release -o ./out
 - 包装器本身不包含遥测或统计代码。
 - 程序打开的服务地址固定为 `127.0.0.1`。
 - 日志写入 EXE 同目录：`dsh-web.out.log`、`dsh-web.err.log`、`dsh-web.crash.log`。
-- 只有用户主动选择“自动安装”后，程序才会克隆上游源码并安装 npm 依赖。
+- 只有用户主动选择“自动安装”后，程序才会下载官方上游源码包并安装 npm 依赖；Git 仅在官方下载失败且电脑已有 Git 时作为回退。
 - 每个 Release 都附带 `SHA256SUMS.txt`，建议下载后核对。
 - 安全问题请按 [`SECURITY.md`](SECURITY.md) 中的方式报告。
 
