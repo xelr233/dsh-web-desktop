@@ -1,29 +1,59 @@
-name: Build
+name: build
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  pull_request:
-  workflow_dispatch:
+    tags: ['v*']
 
 permissions:
-  contents: read
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  windows-x64:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
-      - name: Restore
-        run: dotnet restore src/DSHWebApp.csproj
+          dotnet-version: 10.0.x
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $raw = '${{ github.ref_name }}' -replace '^v', ''
+          if ($raw -notmatch '^\d+\.\d+\.\d+') { $raw = '0.0.0-dev' }   # main 分支上不是 tag
+          "value=$raw" >> $env:GITHUB_OUTPUT
+
       - name: Publish
-        run: dotnet publish src/DSHWebApp.csproj -c Release -o artifacts
+        run: dotnet publish src/DSHWebApp.csproj -c Release -o out -p:Version=${{ steps.ver.outputs.value }}
+
+      - name: Report artifact size
+        shell: pwsh
+        run: |
+          Get-ChildItem out | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,2)}}
+
       - uses: actions/upload-artifact@v4
         with:
           name: DSH-Web-win-x64
-          path: artifacts/DSH-Web.exe
+          path: out/DSH-Web.exe
           if-no-files-found: error
 
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: out/DSH-Web.exe
+          fail_on_unmatched_files: true
+          name: DSH-Web ${{ github.ref_name }} (framework-dependent)
+          body: |
+            **framework-dependent 版**：单文件约 1.2 MB（上游自包含版为 108 MB）。
+
+            运行前需要 **.NET 10 Desktop Runtime (x64)** 与 **WebView2 Runtime**（Win11 自带）。
+
+            默认连接 `http://127.0.0.1:3080`，端口占用参数：`DSH-Web.exe --port 3090`。
