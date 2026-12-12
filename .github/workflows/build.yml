@@ -7,7 +7,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: write          # 本仓库 default_workflow_permissions=read，缺这行 release 会 403
 
 env:
   DOTNET_NOLOGO: true
@@ -28,16 +28,29 @@ jobs:
         shell: pwsh
         run: |
           $raw = '${{ github.ref_name }}' -replace '^v', ''
-          if ($raw -notmatch '^\d+\.\d+\.\d+') { $raw = '0.0.0-dev' }   # main 分支上不是 tag
+          if ($raw -notmatch '^\d+\.\d+\.\d+') { $raw = '0.0.0-dev' }
           "value=$raw" >> $env:GITHUB_OUTPUT
+          "prerelease=$($raw -match '-')" >> $env:GITHUB_OUTPUT
 
       - name: Publish
-        run: dotnet publish src/DSHWebApp.csproj -c Release -o out -p:Version=${{ steps.ver.outputs.value }}
+        # AllowedReferenceRelatedFileExtensions=none 去掉 WebView2 的 3 个 .xml 文档，约省 0.78 MB
+        run: dotnet publish src/DSHWebApp.csproj -c Release -o out -p:Version=${{ steps.ver.outputs.value }} -p:AllowedReferenceRelatedFileExtensions=none
 
-      - name: Report artifact size
+      - name: Inspect output
         shell: pwsh
         run: |
           Get-ChildItem out | Select-Object Name, @{n='MB';e={[math]::Round($_.Length/1MB,2)}}
+          $extra = Get-ChildItem out | Where-Object { $_.Name -ne 'DSH-Web.exe' }
+          if ($extra) { Write-Error "unexpected extra files in out/: $($extra.Name -join ', ')" }
+
+      - name: Checksum
+        id: sha
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash out/DSH-Web.exe -Algorithm SHA256).Hash.ToLower()
+          "sha256=$h" >> $env:GITHUB_OUTPUT
+          $mb = [math]::Round((Get-Item out/DSH-Web.exe).Length/1MB,2)
+          "mb=$mb" >> $env:GITHUB_OUTPUT
 
       - uses: actions/upload-artifact@v4
         with:
@@ -50,10 +63,24 @@ jobs:
         with:
           files: out/DSH-Web.exe
           fail_on_unmatched_files: true
+          prerelease: ${{ steps.ver.outputs.prerelease }}
           name: DSH-Web ${{ github.ref_name }} (framework-dependent)
           body: |
-            **framework-dependent 版**：单文件约 1.2 MB（上游自包含版为 108 MB）。
+            **framework-dependent 版**：单文件 ${{ steps.sha.outputs.mb }} MB（上游自包含版为 108.81 MB）。
 
-            运行前需要 **.NET 10 Desktop Runtime (x64)** 与 **WebView2 Runtime**（Win11 自带）。
+            - 版本：${{ steps.ver.outputs.value }}
+            - SHA256：`${{ steps.sha.outputs.sha256 }}`
 
-            默认连接 `http://127.0.0.1:3080`，端口占用参数：`DSH-Web.exe --port 3090`。
+            ## 运行要求
+
+            - **.NET 10 Desktop Runtime (x64)**（框架依赖，不含运行时）
+            - **WebView2 Runtime**（Windows 11 自带）
+
+            ## 用法
+
+            ```
+            DSH-Web.exe              # 连接 127.0.0.1:3080
+            DSH-Web.exe --port 3090  # 换端口
+            ```
+
+            > 端口上已有 dsh web 服务时直接复用窗口，不重复启动后端；空端口会走首次运行的自安装分支（下载上游 ZIP + npm install）。
